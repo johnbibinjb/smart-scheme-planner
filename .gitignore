@@ -1,0 +1,29 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+backend/.pgdata/
+backend/.pgdata-cycle/
+backend/.pytest_cache/
+backend/.venv/
+backend/**/__pycache__/
+backend/**/*.pyc
+frontend/node_modules/
+frontend/dist/
+ai/**/__pycache__/
+chroma/
+data/chroma/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+~$*
+
+# Build and coverage artefacts
+.coverage
+htmlcov/
+coverage.xml

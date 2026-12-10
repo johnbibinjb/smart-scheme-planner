@@ -1,0 +1,12 @@
+# Normalise line endings in the repository; the working tree uses LF everywhere
+# so migrations, seeds and scripts behave identically on Windows, Linux and CI.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.zip binary

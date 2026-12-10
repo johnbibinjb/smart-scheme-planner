@@ -1,0 +1,8 @@
+# SchemeWise AI — backend dependencies
+# Phase 1: database foundation only. No web framework yet (Phase 2).
+
+psycopg[binary]>=3.2,<4      # PostgreSQL driver (migrations, tests, healthcheck)
+sqlalchemy>=2.0,<3           # ORM/session layer; used from Phase 1 healthcheck and Phase 2 repositories
+pydantic-settings>=2.4,<3    # typed configuration, .env loading
+
+# Rationale for each addition is recorded in docs/deployment/local-development.md.

@@ -6,8 +6,6 @@ from uuid import UUID
 
 import psycopg
 import pytest
-from psycopg import errors
-
 from conftest import (
     ASSESSMENT_RUN,
     PROJECT_DOC,
@@ -25,6 +23,7 @@ from conftest import (
     USER_PANCHAYAT_KK,
     act_as,
 )
+from psycopg import errors
 
 DISTRICT_TVL = UUID("22222222-2222-2222-2222-000000000002")
 
@@ -50,34 +49,35 @@ def test_t2_block_officer_cannot_see_other_district(app: psycopg.Connection) -> 
 @pytest.mark.db
 def test_t3_insert_outside_scope_is_rejected(app: psycopg.Connection) -> None:
     act_as(app, USER_PANCHAYAT_KK)
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute(
-                """
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute(
+            """
                 insert into projects (code, title, district_id, block_id, panchayat_id, created_by)
                 values ('OUT/OF/SCOPE/001', 'Out of scope', %s, %s, %s, %s)
                 """,
-                (
-                    str(DISTRICT_TVL),
-                    "33333333-3333-3333-3333-000000000002",
-                    "44444444-4444-4444-4444-000000000002",
-                    USER_PANCHAYAT_KK,
-                ),
-            )
+            (
+                str(DISTRICT_TVL),
+                "33333333-3333-3333-3333-000000000002",
+                "44444444-4444-4444-4444-000000000002",
+                USER_PANCHAYAT_KK,
+            ),
+        )
 
 
 @pytest.mark.db
 def test_t4_audit_is_invisible_to_officers_and_read_only(app: psycopg.Connection) -> None:
     act_as(app, USER_DISTRICT)
-    app.execute("insert into audit_events (actor_user_id, action) values (%s, 'auth.session_started')", (USER_DISTRICT,))
+    app.execute(
+        "insert into audit_events (actor_user_id, action) values (%s, 'auth.session_started')",
+        (USER_DISTRICT,),
+    )
     assert app.execute("select count(*) from audit_events").fetchone()[0] == 0
 
     act_as(app, USER_AUDITOR)
     assert app.execute("select count(*) from audit_events").fetchone()[0] == 1
 
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute("update audit_events set action = 'tampered'")
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute("update audit_events set action = 'tampered'")
 
 
 @pytest.mark.db
@@ -88,15 +88,16 @@ def test_t5_no_identity_reads_nothing(app: psycopg.Connection) -> None:
 
 
 @pytest.mark.db
-def test_t6_officer_cannot_write_check_results_outside_evaluator_context(app: psycopg.Connection) -> None:
+def test_t6_officer_cannot_write_check_results_outside_evaluator_context(
+    app: psycopg.Connection,
+) -> None:
     act_as(app, USER_DISTRICT)
     sql = """
         insert into check_results (assessment_run_id, rule_id, status, reason)
         values (%s, %s, 'PASS', 'officer should not be able to write this')
     """
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute(sql, (ASSESSMENT_RUN, RULE))
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute(sql, (ASSESSMENT_RUN, RULE))
 
     act_as(app, USER_DISTRICT, write_context="evaluator")
     with app.transaction():
@@ -104,38 +105,35 @@ def test_t6_officer_cannot_write_check_results_outside_evaluator_context(app: ps
     assert app.execute("select count(*) from check_results").fetchone()[0] == 1
 
     # Even in the evaluator context, results are immutable to the runtime role.
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute("update check_results set status = 'FAIL'")
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute("update check_results set status = 'FAIL'")
 
 
 @pytest.mark.db
 def test_t7_auditor_has_read_only_access(app: psycopg.Connection) -> None:
     act_as(app, USER_AUDITOR)
     assert app.execute("select count(*) from projects").fetchone()[0] > 0
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute(
-                """
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute(
+            """
                 insert into projects (code, title, district_id, created_by)
                 values ('AUD/001', 'Auditor write attempt', %s, %s)
                 """,
-                (str(DISTRICT_TVL), USER_AUDITOR),
-            )
+            (str(DISTRICT_TVL), USER_AUDITOR),
+        )
 
 
 @pytest.mark.db
 def test_t8_non_admin_cannot_publish_catalogue(app: psycopg.Connection) -> None:
     act_as(app, USER_DISTRICT)
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute(
-                """
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute(
+            """
                 insert into rule_sets (scheme_version_id, name, effective_from)
                 values (%s, 'Officer-authored rule set', '2027-01-01')
                 """,
-                (SV_VERIFIED,),
-            )
+            (SV_VERIFIED,),
+        )
 
 
 @pytest.mark.db
@@ -153,9 +151,8 @@ def test_t9_unverified_and_synthetic_visibility(app: psycopg.Connection) -> None
 @pytest.mark.db
 def test_t10_privilege_escalation_is_blocked(app: psycopg.Connection) -> None:
     act_as(app, USER_DISTRICT)
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute("set role postgres")
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute("set role postgres")
 
     # The runtime role must never carry BYPASSRLS, or every policy above is moot.
     bypass = app.execute(
@@ -189,16 +186,24 @@ def test_t11_table_without_policy_returns_zero_rows(
 @pytest.mark.db
 def test_t12_evidence_deletion_only_while_project_is_draft(app: psycopg.Connection) -> None:
     act_as(app, USER_DISTRICT)
-    assert app.execute(
-        "delete from project_documents where id = %s returning id", (PROJECT_DOC,)
-    ).fetchall() == []
-    assert app.execute(
-        "delete from project_documents where id = %s returning id", (PROJECT_DOC_DRAFT,)
-    ).fetchall() != []
+    assert (
+        app.execute(
+            "delete from project_documents where id = %s returning id", (PROJECT_DOC,)
+        ).fetchall()
+        == []
+    )
+    assert (
+        app.execute(
+            "delete from project_documents where id = %s returning id", (PROJECT_DOC_DRAFT,)
+        ).fetchall()
+        != []
+    )
 
 
 @pytest.mark.db
-def test_officer_review_records_identity_and_cannot_rewrite_results(app: psycopg.Connection) -> None:
+def test_officer_review_records_identity_and_cannot_rewrite_results(
+    app: psycopg.Connection,
+) -> None:
     act_as(app, USER_DISTRICT, write_context="evaluator")
     with app.transaction():
         app.execute(
@@ -219,12 +224,11 @@ def test_officer_review_records_identity_and_cannot_rewrite_results(app: psycopg
             (ASSESSMENT_RUN, USER_DISTRICT),
         )
 
-    with pytest.raises(errors.InsufficientPrivilege):
-        with app.transaction():
-            app.execute(
-                """
+    with pytest.raises(errors.InsufficientPrivilege), app.transaction():
+        app.execute(
+            """
                 insert into officer_reviews (assessment_run_id, reviewer_id, note)
                 values (%s, %s, 'impersonation attempt')
                 """,
-                (ASSESSMENT_RUN, USER_ADMIN),
-            )
+            (ASSESSMENT_RUN, USER_ADMIN),
+        )

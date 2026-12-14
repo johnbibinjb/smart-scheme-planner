@@ -1,6 +1,12 @@
 # System Architecture
 
 Status: Proposed · Phase: 1 · Applies to: KKH-26
+Foundation addendum: 2026-12-11 (requirements, component detail, runnable app shells)
+
+Related design records: [component architecture](component-architecture.md),
+[engine architecture](engine-architecture.md), [data flow](data-flow.md),
+[technology stack](technology-stack.md), and the
+[requirements baseline](../requirements/functional-requirements.md).
 
 ## 1. Purpose
 
@@ -169,3 +175,41 @@ development. No wildcard.
 - It does not merge conflicting guideline versions. Conflict becomes a review
   item.
 - It does not present a relevance score as an eligibility result.
+
+## 9. Related design records
+
+| Document | Scope |
+|---|---|
+| [component-architecture.md](component-architecture.md) | Component responsibilities, dependency rules, planned API surface, test seams |
+| [engine-architecture.md](engine-architecture.md) | Engine A and B internals, contracts, deterministic/AI boundary, failure semantics |
+| [data-flow.md](data-flow.md) | Context and level-1 data flow, stores, trust boundaries, report reproduction chain |
+| [technology-stack.md](technology-stack.md) | Versions, rationale, deployment topology, deferred integrations |
+| [../requirements/functional-requirements.md](../requirements/functional-requirements.md) | Numbered functional baseline |
+| [../requirements/non-functional-requirements.md](../requirements/non-functional-requirements.md) | Quality targets and verification |
+| [../requirements/user-roles.md](../requirements/user-roles.md) | Role capability and scope model |
+| [../requirements/user-workflows.md](../requirements/user-workflows.md) | Workflow A/B/C/D and failure paths |
+| [../database/er-model.md](../database/er-model.md) | Canonical data relationship model |
+
+## 10. Current foundation status
+
+As of the 2026-12-14 Phase 4 AI engines:
+
+- The database schema, migrations (`0001`–`0009`), seed script and RLS policies
+  exist. Schema and RLS were verified against local PostgreSQL 16.2.
+- The React + TypeScript + Tailwind + shadcn-style officer application is
+  implemented, including planning, comparison, convergence/roadmap, document
+  extraction/fact review, compliance assessment and draft reports, with 22
+  frontend tests.
+- Supabase password login, JWKS token verification, role/capability checks,
+  project CRUD, reference lists, verified scheme retrieval, private document
+  upload, deterministic rule evaluation and the Phase 4 engine services are
+  implemented behind `/api/v1`.
+- Both engines, document extraction, RAG, Gemini explanation and JSON report
+  snapshots are **implemented and tested against synthetic fixtures**. Live
+  Gemini, Tesseract, Sentence Transformers and persistent ChromaDB verification
+  is pending provisioned dependencies.
+- Auth and storage network integration is tested with injected fakes and local
+  storage, not a live Supabase project.
+- Vercel/Render/Supabase deployment configuration is prepared but no cloud
+  deployment has been executed.
+- No official scheme or guideline data has been verified.

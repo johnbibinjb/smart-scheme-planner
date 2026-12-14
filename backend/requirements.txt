@@ -1,8 +1,22 @@
-# SchemeWise AI — backend dependencies
-# Phase 1: database foundation only. No web framework yet (Phase 2).
+# SchemeWise AI — backend runtime dependencies
+# Phase 1 database foundation + Phase 2 API/services.
 
-psycopg[binary]>=3.2,<4      # PostgreSQL driver (migrations, tests, healthcheck)
-sqlalchemy>=2.0,<3           # ORM/session layer; used from Phase 1 healthcheck and Phase 2 repositories
-pydantic-settings>=2.4,<3    # typed configuration, .env loading
+fastapi>=0.115,<1          # API framework; OpenAPI, validation, dependency injection
+uvicorn[standard]>=0.34,<1 # ASGI server for local development and Render
+psycopg[binary]>=3.2,<4    # PostgreSQL driver (migrations, tests, healthcheck)
+sqlalchemy>=2.0,<3         # ORM/session layer used by repositories
+pydantic-settings>=2.4,<3  # typed configuration, .env loading
+pydantic[email]>=2.9,<3    # request validation, including EmailStr
+pyjwt[crypto]>=2.9,<3      # verify Supabase access tokens via JWKS
+python-multipart>=0.0.12,<1 # multipart document upload
+httpx>=0.28,<1             # Supabase Auth/Storage calls from the backend
+
+# --- Phase 4 AI layer -------------------------------------------------
+pymupdf>=1.24,<2           # PDF page extraction; scanned pages fall back to OCR
+pytesseract>=0.3.10,<1     # Tesseract binding for scanned-page OCR
+Pillow>=10,<13             # Image decoding for OCR
+chromadb>=1.0,<2           # Persistent vector store for guideline chunks
+langchain-core>=0.3,<2     # Prompt/document contracts shared with LangChain RAG tooling
+sentence-transformers>=3,<6 # Local embeddings; pinned model is configured, never downloaded silently
 
 # Rationale for each addition is recorded in docs/deployment/local-development.md.

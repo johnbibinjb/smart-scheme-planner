@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SchemeWise AI">
+  <rect width="64" height="64" rx="14" fill="#0f1f2e"/>
+  <path d="M16 25 32 16l16 9v4H16v-4Z" fill="#2f8f82"/>
+  <path d="M20 31h6v14h-6V31Zm12 0h6v14h-6V31Zm12 0h6v14h-6V31Z" fill="#f5f1e8"/>
+  <path d="M16 48h32v4H16v-4Z" fill="#2f8f82"/>
+</svg>

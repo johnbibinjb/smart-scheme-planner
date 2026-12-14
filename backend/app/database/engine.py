@@ -39,8 +39,12 @@ def build_engine(settings: Settings | None = None) -> Engine:
     """
 
     settings = settings or get_settings()
+    # Imported lazily to keep the Phase 1 module import-light and avoid a cycle
+    # with session.py, which also uses these GUC names.
+    from app.database.session import normalise_database_url
+
     return create_engine(
-        settings.database_url,
+        normalise_database_url(settings.database_url),
         pool_size=5,
         max_overflow=5,
         pool_pre_ping=True,

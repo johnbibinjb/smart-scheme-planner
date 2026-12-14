@@ -93,7 +93,7 @@ Helper functions (schema `app`, `STABLE`):
 | Table | admin | district_officer | block_officer | panchayat_officer | auditor |
 |---|---|---|---|---|---|
 | `departments`, `districts`, `blocks`, `panchayats` | RW | R | R | R | R |
-| `users` | RW | R (self) | R (self) | R (self) | R (self) |
+| `users` | RW | R (self) | R (self) | R (self) | R (all)¹ |
 | `user_roles` | RW | R (self) | R (self) | R (self) | R (self) |
 | `roles` | RW | R | R | R | R |
 | `schemes`, `scheme_versions` (verified only) | R | R | R | R | R |
@@ -105,6 +105,7 @@ Helper functions (schema `app`, `STABLE`):
 | `projects` | RW (all) | Y scope + insert | Y scope + insert | Y scope + insert | R scope |
 | `project_*` satellite tables | RW (all) | Y scope | Y scope | Y scope | R scope |
 | `project_documents`, `document_pages`, `extracted_facts` | RW (all) | Y scope | Y scope | Y scope | R scope |
+| `processing_jobs` | RW (all) | Y scope + own insert | Y scope + own insert | Y scope + own insert | R scope |
 | `planning_runs`, `recommendations`, `recommendation_citations` | R all | R scope | R scope | R scope | R scope |
 | `comparisons`, `comparison_items` | R all | Y scope | Y scope | Y scope | R scope |
 | `convergence_assessments`, `roadmaps`, `roadmap_stages` | R all | Y scope | Y scope | Y scope | R scope |
@@ -114,6 +115,14 @@ Helper functions (schema `app`, `STABLE`):
 | `audit_events` | R | – | – | – | R (append-only for all) |
 
 Write rules that are **not** role-based and must still be enforced:
+
+- ¹ `users` visibility was widened in migration `0009`: auditors may read all
+  user rows so project and assessment responses can show the officer who
+  created or reviewed a record. Auditors gain no write policy.
+- `processing_jobs`: a job must be anchored to a project, project document or
+  guideline document. Visibility follows the anchor through the nested RLS
+  read; insertion additionally requires `requested_by = app.current_user_id()`.
+  A job may not float free of the records it is allowed to touch.
 
 - `audit_events`: no `UPDATE`/`DELETE` policy for any role → append-only.
 - `reports`: `UPDATE` allowed only while `status='draft'`, and never on

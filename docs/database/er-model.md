@@ -85,6 +85,10 @@ erDiagram
     PROJECTS ||--o{ REPORTS : reported_in
     ASSESSMENT_RUNS ||--o{ REPORTS : snapshotted_in
     USERS ||--o{ AUDIT_EVENTS : acts
+
+    PROJECTS ||--o{ PROCESSING_JOBS : tracks
+    PROJECT_DOCUMENTS ||--o{ PROCESSING_JOBS : tracks
+    GUIDELINE_DOCUMENTS ||--o{ PROCESSING_JOBS : tracks
 ```
 
 ## 3. Invariants
@@ -106,6 +110,7 @@ constraint or a database test in Phase 1.
 | I10 | `reports.content_snapshot` is immutable after `status='issued'` | `BEFORE UPDATE` trigger raising |
 | I11 | Effective range always satisfies `effective_from < effective_to` (or `effective_to IS NULL`) | `CHECK` |
 | I12 | A user's scope (`district`/`block`/`panchayat`) must match the project's location for write access | RLS policy |
+| I13 | A `processing_jobs` row must be anchored to a project, project document, or guideline document | `CHECK (processing_jobs_anchor_required)` + anchor-following RLS |
 
 ## 4. Why these entities are separate
 

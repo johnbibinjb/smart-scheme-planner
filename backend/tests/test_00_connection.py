@@ -6,6 +6,7 @@ import pytest
 
 from app.core.config import Settings
 from app.database.engine import check_database_connection
+from migrations import runner
 
 
 def _settings(url: str) -> Settings:
@@ -17,7 +18,7 @@ def test_connection_reports_server_and_schema(admin_url: str, migrated: str) -> 
     result = check_database_connection(_settings(admin_url))
 
     assert result["server_version"].startswith("16."), result["server_version"]
-    assert result["migrations_applied"] == 7
+    assert result["migrations_applied"] == len(runner.discover())
     assert result["public_tables"] >= 50
     assert result["rls_helpers_present"] is True
 

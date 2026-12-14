@@ -8,13 +8,19 @@ backend/.pgdata/
 backend/.pgdata-cycle/
 backend/.pytest_cache/
 backend/.venv/
+backend/.ruff_cache/
 backend/**/__pycache__/
 backend/**/*.pyc
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
+frontend/.vite/
+*.tsbuildinfo
 ai/**/__pycache__/
 chroma/
 data/chroma/
+backend/data/chroma/
+backend/data/documents/
 
 # Editors / OS
 .vscode/

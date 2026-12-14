@@ -1,6 +1,6 @@
 # Database Schema Design
 
-Status: Proposed · Phase: 1 · Companion: [`er-model.md`](er-model.md), [`rls.md`](rls.md)
+Status: Phase 1 implemented, extended in Phase 2 · Companion: [`er-model.md`](er-model.md), [`rls.md`](rls.md)
 
 > **This is design documentation, not migration SQL.** The executable, ordered,
 > reversible migrations live in `backend/migrations/`. Column definitions here
@@ -345,6 +345,31 @@ UQ `(project_document_id, page_no)`.
 `CHECK` exactly one value column non-null. `confidence < 0.85` requires
 `status IN ('confirmed','corrected')` before the evaluator may use it.
 
+### `processing_jobs`
+Added by migration `0008` as the durable state machine for extraction, OCR,
+embedding indexing, planning, compliance and report work. Phase 4 executes the
+work synchronously in the request; the table records job state, but no worker
+consumes the queue yet.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid | PK |
+| `job_type` | `processing_job_type` | `document_extraction` \| `ocr` \| `embedding_index` \| `planning` \| `compliance` \| `report_generation` |
+| `status` | `processing_job_status` | `queued` \| `running` \| `succeeded` \| `failed` \| `cancelled` |
+| `project_id` / `project_document_id` / `guideline_document_id` | uuid | nullable FKs; at least one anchor is required |
+| `progress_pct` | smallint | 0–100, default 0 |
+| `attempts` / `max_attempts` | smallint | `attempts <= max_attempts`, `max_attempts` 1–10 |
+| `requested_by` | uuid | FK → users |
+| `started_at` / `completed_at` | timestamptz | completion cannot precede start |
+| `error_message` | text | required when `status='failed'` |
+| `details` | jsonb | object, non-sensitive job metadata only |
+| `created_at` / `updated_at` | timestamptz | `updated_at` maintained by trigger |
+
+Checks: `processing_jobs_anchor_required`, `processing_jobs_attempts_within_limit`,
+`processing_jobs_failure_reason`, `processing_jobs_completion_order`. Visibility
+follows the anchor record through RLS, so an out-of-scope project hides its jobs
+automatically.
+
 ---
 
 ## F. Rules
@@ -529,6 +554,8 @@ Append-only: no `UPDATE`/`DELETE` policy for any application role.
 | `project_documents (checksum_sha256)` | duplicate detection |
 | `audit_events (entity_type, entity_id, created_at DESC)` | trail queries |
 | `recommendations (planning_run_id, rank)` | ordered display |
+| `processing_jobs (status, created_at)` | queue polling |
+| `processing_jobs (project_id / project_document_id / guideline_document_id, created_at DESC)` | per-record activity |
 
 ## K. Out of scope for Phase 1
 
@@ -538,3 +565,6 @@ Append-only: no `UPDATE`/`DELETE` policy for any application role.
 - Full-text search configuration beyond default `simple` until Tamil text is
   confirmed (language of source documents is still unknown — see
   `business-rules/data-authority-policy.md`).
+- Async workers, queue polling and retry execution. The `processing_jobs` table
+  and its constraints exist from migration `0008`; Phase 4 services execute work
+  synchronously and nothing consumes the queue yet.

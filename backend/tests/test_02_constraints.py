@@ -6,32 +6,30 @@ import uuid
 
 import psycopg
 import pytest
-from psycopg import errors
-
 from conftest import (
     ASSESSMENT_RUN,
     CLAUSE,
-    GUIDELINE,
     PROJECT_DOC,
     PROJECT_KK,
     RULE,
     RULE_SET,
     SCHEME,
     SOURCE,
+    SV_C,
     SV_DRAFT,
     SV_SYNTHETIC,
     SV_VERIFIED,
     USER_ADMIN,
     USER_DISTRICT,
 )
+from psycopg import errors
 
 
 def expect(conn: psycopg.Connection, exc_type: type[Exception], sql: str, params=None) -> None:
     """Run SQL that must fail, inside a savepoint so the outer transaction survives."""
 
-    with pytest.raises(exc_type):
-        with conn.transaction():
-            conn.execute(sql, params)
+    with pytest.raises(exc_type), conn.transaction():
+        conn.execute(sql, params)
 
 
 @pytest.mark.db
@@ -74,14 +72,14 @@ def test_verified_scheme_version_requires_verifier(admin: psycopg.Connection) ->
 @pytest.mark.db
 def test_supersede_must_point_backwards_within_same_scheme(admin: psycopg.Connection) -> None:
     admin.execute(
-        "insert into schemes (code, name, scheme_level) values ('SYN-TEST-02', 'Other scheme', 'state')"
+        "insert into schemes (code, name, scheme_level) values ('SYN-TEST-04', 'Other scheme', 'state')"
     )
     expect(
         admin,
         errors.CheckViolation,
         """
         insert into scheme_versions (scheme_id, version_no, effective_from, supersedes_version_id)
-        select id, 1, '2026-01-01', %s from schemes where code = 'SYN-TEST-02'
+        select id, 1, '2026-01-01', %s from schemes where code = 'SYN-TEST-04'
         """,
         (SV_VERIFIED,),
     )
@@ -238,7 +236,9 @@ def test_issued_report_is_immutable(admin: psycopg.Connection) -> None:
         """,
         (PROJECT_KK, ASSESSMENT_RUN, USER_DISTRICT),
     )
-    expect(admin, errors.CheckViolation, "update reports set content_snapshot = '{\"x\": 1}'::jsonb")
+    expect(
+        admin, errors.CheckViolation, "update reports set content_snapshot = '{\"x\": 1}'::jsonb"
+    )
 
 
 @pytest.mark.db
@@ -281,7 +281,7 @@ def test_check_result_is_unique_per_rule_and_run(admin: psycopg.Connection) -> N
 
 @pytest.mark.db
 def test_verified_rule_set_needs_two_people(admin: psycopg.Connection) -> None:
-    # SV_SYNTHETIC has no verified rule set, so only the four-eyes CHECK applies.
+    # Scheme C has no verified rule set, so only the four-eyes CHECK applies.
     expect(
         admin,
         errors.CheckViolation,
@@ -290,5 +290,5 @@ def test_verified_rule_set_needs_two_people(admin: psycopg.Connection) -> None:
             (scheme_version_id, name, effective_from, verification_status, created_by, reviewed_by, published_at)
         values (%s, 'Self-approved', '2027-01-01', 'verified', %s, %s, now())
         """,
-        (SV_SYNTHETIC, USER_ADMIN, USER_ADMIN),
+        (SV_C, USER_ADMIN, USER_ADMIN),
     )

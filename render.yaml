@@ -1,0 +1,95 @@
+# Render blueprint for the SchemeWise AI FastAPI service.
+#
+# The blueprint has not been deployed. Values marked `sync: false` must be
+# supplied in the Render dashboard; never commit them. See
+# docs/deployment/production-deployment.md before using this file.
+#
+# This blueprint uses Render's native Python runtime. Tesseract is not present
+# on that runtime, so OCR is disabled here and text-layer PDFs are still
+# supported. To enable scanned-page OCR, deploy backend/Dockerfile instead;
+# docs/deployment/production-deployment.md explains both options.
+services:
+  - type: web
+    name: schemewise-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    # A persistent disk is required for ChromaDB chunks and model caches.
+    # Render disks require a paid instance type; the free tier is ephemeral.
+    disk:
+      name: schemewise-ai-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11" # adjust to a 3.12.x version listed by Render if needed
+      - key: APP_ENV
+        value: production
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: ALLOW_LOCAL_AUTH
+        value: "false"
+      - key: JWT_AUDIENCE
+        value: authenticated
+      - key: SUPABASE_STORAGE_BUCKET
+        value: project-documents
+      - key: MAX_UPLOAD_BYTES
+        value: "26214400"
+      - key: SIGNED_URL_TTL_SECONDS
+        value: "900"
+      - key: SECRET_KEY
+        generateValue: true
+      # --- AI layer -------------------------------------------------------
+      # Production rejects hash embeddings and the in-memory vector store.
+      - key: AI_EMBEDDING_BACKEND
+        value: sentence_transformers
+      - key: AI_EMBEDDING_MODEL
+        value: sentence-transformers/all-MiniLM-L6-v2
+      - key: AI_EMBEDDING_DIMENSION
+        value: "384"
+      - key: AI_ALLOW_HASH_EMBEDDINGS
+        value: "false"
+      - key: AI_VECTOR_STORE_BACKEND
+        value: chroma
+      - key: CHROMA_PERSIST_DIRECTORY
+        value: /var/data/chroma
+      - key: CHROMA_COLLECTION
+        value: guideline_chunks
+      # Keep downloaded model weights on the persistent disk.
+      - key: HF_HOME
+        value: /var/data/huggingface
+      - key: AI_MAX_PDF_PAGES
+        value: "300"
+      - key: AI_MAX_PAGE_CHARACTERS
+        value: "40000"
+      # Native Render runtime has no Tesseract binary. Set this to true only
+      # when deploying the Dockerfile, which installs tesseract-ocr.
+      - key: AI_OCR_ENABLED
+        value: "false"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      # Timeout applies per attempt. 30s x (1 + 1 retry) + backoff stays below
+      # Render's ~100s request limit.
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "30"
+      - key: GEMINI_MAX_RETRIES
+        value: "1"
+      - key: GEMINI_MAX_OUTPUT_TOKENS
+        value: "8192"
+      # --- Secrets supplied in the Render dashboard -----------------------
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,0 +1,125 @@
+"""SQLAlchemy models for the deployed schema.
+
+Import this package once during application startup so every mapper is
+configured. Models never create or migrate tables: ``backend/migrations`` is
+canonical.
+"""
+
+from __future__ import annotations
+
+from app.models.audit import AuditEvent, ProcessingJob
+from app.models.base import Base
+from app.models.catalogue import (
+    Authority,
+    ConvergenceRule,
+    DocumentChunk,
+    EligibilityCriterion,
+    FundingCondition,
+    GuidelineClause,
+    GuidelineDocument,
+    PermittedActivity,
+    RequiredDocument,
+    Restriction,
+    Scheme,
+    SchemeAuthority,
+    SchemeCategory,
+    SchemeCategoryLink,
+    SchemeTimelineStage,
+    SchemeVersion,
+    SourceRecord,
+)
+from app.models.identity import (
+    Block,
+    Department,
+    District,
+    OfficerProfile,
+    Panchayat,
+    Role,
+    User,
+    UserRole,
+)
+from app.models.planning import (
+    Comparison,
+    ComparisonItem,
+    ConvergenceAssessment,
+    PlanningRun,
+    Recommendation,
+    RecommendationCitation,
+    Report,
+    Roadmap,
+    RoadmapStage,
+)
+from app.models.projects import (
+    DocumentPage,
+    ExtractedFact,
+    Project,
+    ProjectActivity,
+    ProjectBudget,
+    ProjectDocument,
+    ProjectLocation,
+    ProjectObjective,
+    ProjectStatusHistory,
+)
+from app.models.rules import (
+    AssessmentMissingItem,
+    AssessmentRun,
+    CheckResult,
+    OfficerReview,
+    Rule,
+    RuleSet,
+)
+
+__all__ = [
+    "AssessmentMissingItem",
+    "AssessmentRun",
+    "AuditEvent",
+    "Authority",
+    "Base",
+    "Block",
+    "CheckResult",
+    "Comparison",
+    "ComparisonItem",
+    "ConvergenceAssessment",
+    "ConvergenceRule",
+    "Department",
+    "District",
+    "DocumentChunk",
+    "DocumentPage",
+    "EligibilityCriterion",
+    "ExtractedFact",
+    "FundingCondition",
+    "GuidelineClause",
+    "GuidelineDocument",
+    "OfficerProfile",
+    "OfficerReview",
+    "Panchayat",
+    "PermittedActivity",
+    "PlanningRun",
+    "ProcessingJob",
+    "Project",
+    "ProjectActivity",
+    "ProjectBudget",
+    "ProjectDocument",
+    "ProjectLocation",
+    "ProjectObjective",
+    "ProjectStatusHistory",
+    "Recommendation",
+    "RecommendationCitation",
+    "Report",
+    "RequiredDocument",
+    "Restriction",
+    "Roadmap",
+    "RoadmapStage",
+    "Role",
+    "Rule",
+    "RuleSet",
+    "Scheme",
+    "SchemeAuthority",
+    "SchemeCategory",
+    "SchemeCategoryLink",
+    "SchemeTimelineStage",
+    "SchemeVersion",
+    "SourceRecord",
+    "User",
+    "UserRole",
+]

@@ -109,11 +109,15 @@ If Supabase Auth is unreachable at the venue:
 
 1. Pre-authenticate the demo session before judging and keep the tab open;
    refreshed tokens remain valid for the session.
-2. `AuthProvider` is an interface with a single implementation
-   (`SupabaseAuthProvider`). A second implementation (`LocalAuthProvider`,
-   argon2id + self-issued JWT) exists **only** behind
-   `APP_ENV=development` + an explicit `ALLOW_LOCAL_AUTH=true`, and the backend
-   refuses to start with that flag when `APP_ENV=production`.
+2. `AuthProvider` is an interface with one implemented provider
+   (`SupabaseAuthProvider`). A local fallback (`LocalAuthProvider`, self-issued
+   JWT) is **reserved but not implemented** in Phase 2; `ALLOW_LOCAL_AUTH` exists
+   only as a fail-closed guard and production refuses to start when it is true.
+   No local password is stored anywhere.
+
+   > Phase 2 status: no local authenticator exists. If the fallback is needed for
+   > a demo, it must be implemented and tested as a separate, reviewed change —
+   > never by silently disabling token verification.
 3. Choosing the fallback at the venue is a documented decision, not a silent
    switch; the UI banner states which provider is in use.
 

@@ -8,21 +8,57 @@ import pytest
 from migrations import runner
 
 EXPECTED_TABLES = {
-    "departments", "districts", "blocks", "panchayats", "users", "roles",
-    "user_roles", "officer_profiles",
-    "source_records", "schemes", "scheme_versions", "guideline_documents",
-    "guideline_clauses", "document_chunks", "scheme_categories",
-    "scheme_category_links", "eligibility_criteria", "permitted_activities",
-    "restrictions", "funding_conditions", "authorities", "scheme_authorities",
-    "required_documents", "convergence_rules", "scheme_timeline_stages",
-    "projects", "project_locations", "project_objectives", "project_budgets",
-    "project_activities", "project_status_history", "project_documents",
-    "document_pages", "extracted_facts",
-    "rule_sets", "rules", "assessment_runs", "check_results",
-    "assessment_missing_items", "officer_reviews",
-    "planning_runs", "recommendations", "recommendation_citations",
-    "comparisons", "comparison_items", "convergence_assessments",
-    "roadmaps", "roadmap_stages", "reports", "audit_events",
+    "departments",
+    "districts",
+    "blocks",
+    "panchayats",
+    "users",
+    "roles",
+    "user_roles",
+    "officer_profiles",
+    "source_records",
+    "schemes",
+    "scheme_versions",
+    "guideline_documents",
+    "guideline_clauses",
+    "document_chunks",
+    "scheme_categories",
+    "scheme_category_links",
+    "eligibility_criteria",
+    "permitted_activities",
+    "restrictions",
+    "funding_conditions",
+    "authorities",
+    "scheme_authorities",
+    "required_documents",
+    "convergence_rules",
+    "scheme_timeline_stages",
+    "projects",
+    "project_locations",
+    "project_objectives",
+    "project_budgets",
+    "project_activities",
+    "project_status_history",
+    "project_documents",
+    "document_pages",
+    "extracted_facts",
+    "rule_sets",
+    "rules",
+    "assessment_runs",
+    "check_results",
+    "assessment_missing_items",
+    "officer_reviews",
+    "planning_runs",
+    "recommendations",
+    "recommendation_citations",
+    "comparisons",
+    "comparison_items",
+    "convergence_assessments",
+    "roadmaps",
+    "roadmap_stages",
+    "reports",
+    "audit_events",
+    "processing_jobs",
 }
 
 
@@ -45,7 +81,17 @@ def test_migrations_recorded_with_checksums(admin: psycopg.Connection, migrated:
     rows = admin.execute(
         "select version, name, checksum, duration_ms from schema_migrations order by version"
     ).fetchall()
-    assert [r[0] for r in rows] == ["0001", "0002", "0003", "0004", "0005", "0006", "0007"]
+    assert [r[0] for r in rows] == [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+        "0006",
+        "0007",
+        "0008",
+        "0009",
+    ]
     for _, _, checksum, duration in rows:
         assert len(checksum) == 64
         assert duration >= 0
@@ -78,7 +124,9 @@ def test_rls_enabled_everywhere_and_forced_except_two_identity_tables(
 
 @pytest.mark.db
 def test_policy_inventory_is_complete(admin: psycopg.Connection, migrated: str) -> None:
-    total = admin.execute("select count(*) from pg_policies where schemaname = 'public'").fetchone()[0]
+    total = admin.execute(
+        "select count(*) from pg_policies where schemaname = 'public'"
+    ).fetchone()[0]
     assert total >= 65, f"unexpectedly few policies: {total}"
 
     no_policy = [
@@ -107,9 +155,9 @@ def test_migrations_reverse_and_reapply_cleanly() -> None:
     role cannot be dropped while another database still holds grants to it.
     """
 
-    import pgserver
     from urllib.parse import urlparse, urlunparse
 
+    import pgserver
     from conftest import CYCLE_DATA
 
     data_dir = CYCLE_DATA
@@ -121,7 +169,9 @@ def test_migrations_reverse_and_reapply_cleanly() -> None:
 
     migrations = runner.discover()
     with psycopg.connect(base, autocommit=True) as conn:
-        if not conn.execute("select 1 from pg_database where datname = 'schemewise_cycle'").fetchone():
+        if not conn.execute(
+            "select 1 from pg_database where datname = 'schemewise_cycle'"
+        ).fetchone():
             conn.execute("create database schemewise_cycle")
 
     with psycopg.connect(cycle_url, autocommit=True) as conn:
